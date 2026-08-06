@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { ApplicationSchema } from "@/lib/schema";
+import { ApplicationSchema, Status } from "@/lib/schema";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -64,11 +64,29 @@ export async function updateApplication(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
-  const res = prisma.application.updateMany({
+  const res = await prisma.application.updateMany({
     where: { id, userId: session.user.id },
     data: parsed.data,
   });
-  if ((await res).count === 0) return { message: "Not Found" };
+  if (res.count === 0) return { message: "Not Found" };
 
-  return { message: "updated" };
+  revalidatePath("/applications");
+  redirect("/applications");
+}
+export async function moveApplication(
+  id: number,
+  status: Status,
+  order: number,
+) {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+
+  const res = await prisma.application.updateMany({
+    where: { id, userId: session.user.id },
+    data: { status, order },
+  });
+  if (res.count === 0) throw new Error("Not found or not yours");
+
+  revalidatePath("/board");
+  revalidatePath("/applications");
 }

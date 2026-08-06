@@ -74,9 +74,10 @@ model VerificationToken {
 
 model Application {
   id Int @id @default(autoincrement())
-  company String 
+  company String
   role String
   status Status
+  order Float @default(0)
   notes String?
   appliedAt DateTime? 
   createdAt DateTime @default(now())
